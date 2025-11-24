@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+  <title>LeafletJS</title>
+
+  <link href='/leaflet/leaflet.css' rel='stylesheet'>
+  <script src='/leaflet/leaflet.js'></script>
+
+  <script src='/esri/esri-leaflet.js'></script>
+
+  <link href='/geocoder/esri-leaflet-geocoder.css' rel='stylesheet'>
+  <script src='/geocoder/esri-leaflet-geocoder.js'></script>
+
+  <style type='text/css'>
+      #mapid {
+          width: 600px;
+          height: 400px;
+      }
+
+      .leaflet-bottom.leaflet-right {
+          display: none;
+      }
+  </style>
+
+</head>
+<body>
+
+<div id='mapid'></div>
+
+<script>
+
+  var coordinates = [42.342305, 12.650757];
+  var zoom = 18;
+  var mymap = L.map('mapid').setView(coordinates, zoom);
+  
+  var searchControl = L.esri.Geocoding.geosearch({
+    position: 'topright',
+    useMapBounds: false,
+    expanded: true,
+    placeholder: 'Поиск'
+  }).addTo(mymap);
+
+  var results = new L.LayerGroup().addTo(mymap);
+
+  searchControl.on('results', function (data) {
+
+    results.clearLayers();
+
+    mymap.eachLayer(function (layer) {
+      if (layer.dragging) {
+        mymap.removeLayer(layer);
+      }
+    });
+
+    for (var i = data.results.length - 1; i >= 0; i--) {
+      results.addLayer(L.marker(data.results[i].latlng));
+    }
+  });
+
+  L.tileLayer(
+    'https://api.mapbox.com/styles/v1/{id}/tiles/{z}/{x}/{y}?access_token=pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4NXVycTA2emYycXBndHRqcmZ3N3gifQ.rJcFIG214AriISLbB6B5aw',
+    {
+      maxZoom: 18,
+      id: 'mapbox/streets-v11',
+      tileSize: 512,
+      zoomOffset: -1
+    }
+  ).addTo(mymap);
+  
+  var markericon = L.icon({
+    iconUrl: 'icon.png',
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+    popupAnchor: [0, -16]
+  });
+
+  L.marker(coordinates, {icon: markericon})
+    .addTo(mymap)
+    .bindPopup('<b>Заголовок</b><br>Описание');
+  
+  function onMapClick(e) {
+
+    mymap.eachLayer(function (layer) {
+      if (layer.dragging) {
+        mymap.removeLayer(layer);
+      }
+    });
+
+    L.marker(e.latlng, {icon: markericon})
+      .addTo(mymap)
+      .bindPopup('<b>Новая точка</b><br>');
+
+    L.popup()
+      .setLatLng(e.latlng)
+      .setContent(e.latlng.toString())
+      .openOn(mymap);
+
+    console.log(e.latlng.toString());
+
+    console.log(e.latlng.lat, e.latlng.lng);
+  }
+
+  mymap.on('click', onMapClick);
+
+</script>
+
+</body>
+</html>
